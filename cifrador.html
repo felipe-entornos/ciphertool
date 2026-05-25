@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CipherTool — Cifrador de Mensajes</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  :root {
+    --bg: #050a0e;
+    --panel: #0a1520;
+    --border: #1a3a4a;
+    --accent: #00e5ff;
+    --accent2: #ff3d57;
+    --accent3: #39ff6e;
+    --text: #c8dde8;
+    --dim: #4a6a7a;
+    --warning: #ffd700;
+    --success: #39ff6e;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px); background-size: 40px 40px; pointer-events: none; z-index: 0; }
+
+  .header { position: relative; z-index: 10; padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; background: rgba(10,21,32,0.9); }
+  .logo-icon { width: 36px; height: 36px; border: 2px solid var(--accent); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .logo-text { font-size: 20px; color: var(--accent); letter-spacing: 3px; text-transform: uppercase; font-weight: 700; }
+  .logo-sub { font-size: 11px; color: var(--dim); letter-spacing: 2px; }
+
+  .main { position: relative; z-index: 1; padding: 24px; max-width: 900px; margin: 0 auto; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 24px; }
+  .tab { padding: 10px 24px; border: 1px solid var(--border); border-radius: 6px; background: transparent; cursor: pointer; font-size: 14px; color: var(--dim); transition: all .15s; }
+  .tab.active { background: rgba(0,229,255,0.1); color: var(--accent); border-color: var(--accent); }
+  .tab:hover:not(.active) { border-color: var(--dim); color: var(--text); }
+
+  .section { display: none; } .section.active { display: block; }
+
+  .algo-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .algo-card { padding: 14px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; transition: all .15s; background: var(--panel); }
+  .algo-card:hover { border-color: var(--dim); }
+  .algo-card.selected { border-color: var(--accent); background: rgba(0,229,255,0.07); }
+  .algo-name { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .algo-card.selected .algo-name { color: var(--accent); }
+  .algo-desc { font-size: 11px; color: var(--dim); }
+
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 12px; letter-spacing: 1px; color: var(--dim); text-transform: uppercase; margin-bottom: 8px; }
+  textarea { width: 100%; min-height: 100px; padding: 12px; font-size: 13px; font-family: 'Courier New', monospace; resize: vertical; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; color: var(--text); outline: none; }
+  textarea:focus { border-color: var(--accent); }
+  input[type=text], input[type=number] { width: 100%; padding: 10px 12px; font-size: 13px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; color: var(--text); outline: none; }
+  input:focus { border-color: var(--accent); }
+
+  .key-row { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 16px; flex-wrap: wrap; }
+  .key-row > div { flex: 1; min-width: 140px; }
+
+  .strength-wrap { padding-top: 4px; }
+  .strength-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 8px; }
+  .strength-fill { height: 100%; border-radius: 2px; transition: width .3s, background .3s; }
+  .strength-info { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); margin-top: 4px; }
+
+  .btn-primary { padding: 10px 24px; background: rgba(0,229,255,0.1); color: var(--accent); border: 1px solid var(--accent); border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; letter-spacing: 1px; transition: all .15s; }
+  .btn-primary:hover { background: rgba(0,229,255,0.2); }
+  .btn-secondary { padding: 10px 16px; background: transparent; color: var(--dim); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 13px; transition: all .15s; }
+  .btn-secondary:hover { border-color: var(--dim); color: var(--text); }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+  .output-box { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-family: 'Courier New', monospace; font-size: 13px; word-break: break-all; color: var(--text); min-height: 70px; line-height: 1.7; }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; letter-spacing: 1px; }
+  .badge-weak { background: rgba(255,61,87,0.15); color: var(--accent2); border: 1px solid rgba(255,61,87,0.3); }
+  .badge-medium { background: rgba(255,215,0,0.1); color: var(--warning); border: 1px solid rgba(255,215,0,0.3); }
+  .badge-encode { background: rgba(0,229,255,0.1); color: var(--accent); border: 1px solid rgba(0,229,255,0.3); }
+
+  .info-card { padding: 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); margin-bottom: 12px; }
+  .info-card-title { font-size: 14px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .info-card-body { font-size: 13px; color: var(--dim); line-height: 1.7; }
+
+  .copy-success { color: var(--accent3); font-size: 12px; margin-left: 8px; opacity: 0; transition: opacity .3s; }
+
+  @media (max-width: 600px) { .algo-grid { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo-icon">🔐</div>
+  <div>
+    <div class="logo-text">CipherTool</div>
+    <div class="logo-sub">CIFRADOR DE MENSAJES · CRIPTOGRAFÍA CLÁSICA</div>
+  </div>
+</header>
+
+<main class="main">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('cifrar')">🔒 Cifrar</button>
+    <button class="tab" onclick="switchTab('descifrar')">🔓 Descifrar</button>
+    <button class="tab" onclick="switchTab('info')">ℹ Algoritmos</button>
+  </div>
+
+  <!-- CIFRAR -->
+  <div class="section active" id="sec-cifrar">
+    <div class="algo-grid" id="algo-grid-c">
+      <div class="algo-card selected" onclick="selectAlgo('c','cesar')">
+        <div class="algo-name">César</div>
+        <div class="algo-desc">Desplaza letras N posiciones</div>
+      </div>
+      <div class="algo-card" onclick="selectAlgo('c','vigenere')">
+        <div class="algo-name">Vigenère</div>
+        <div class="algo-desc">Clave de palabra repetida</div>
+      </div>
+      <div class="algo-card" onclick="selectAlgo('c','base64')">
+        <div class="algo-name">Base64</div>
+        <div class="algo-desc">Codificación binaria</div>
+      </div>
+      <div class="algo-card" onclick="selectAlgo('c','rot13')">
+        <div class="algo-name">ROT13</div>
+        <div class="algo-desc">César fijo de 13 posiciones</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Mensaje a cifrar</label>
+      <textarea id="c-input" placeholder="Escribe tu mensaje aquí..."></textarea>
+    </div>
+
+    <div class="key-row" id="c-key-row">
+      <div>
+        <label style="display:block;font-size:12px;letter-spacing:1px;color:var(--dim);text-transform:uppercase;margin-bottom:8px" id="c-key-label">Desplazamiento (1–25)</label>
+        <input type="number" id="c-key" min="1" max="25" value="3">
+      </div>
+      <div class="strength-wrap">
+        <div class="strength-bar"><div class="strength-fill" id="c-strength-fill" style="width:12%"></div></div>
+        <div class="strength-info"><span id="c-strength-label">Débil</span><span id="c-strength-val">3/25</span></div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="cifrar()">🔒 Cifrar mensaje</button>
+
+    <hr class="divider">
+
+    <div class="field">
+      <label>Resultado cifrado</label>
+      <div class="output-box" id="c-output">El resultado aparecerá aquí...</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="copyText('c-output', 'c-copied')">📋 Copiar <span class="copy-success" id="c-copied">¡Copiado!</span></button>
+      <button class="btn-secondary" onclick="moveToDecrypt()">→ Enviar al descifrador</button>
+    </div>
+  </div>
+
+  <!-- DESCIFRAR -->
+  <div class="section" id="sec-descifrar">
+    <div class="algo-grid" id="algo-grid-d">
+      <div class="algo-card selected" onclick="selectAlgo('d','cesar')">
+        <div class="algo-name">César</div>
+        <div class="algo-desc">Desplaza letras N posiciones</div>
+      </div>
+      <div class="algo-card" onclick="selectAlgo('d','vigenere')">
+        <div class="algo-name">Vigenère</div>
+        <div class="algo-desc">Clave de palabra repetida</div>
+      </div>
+      <div class="algo-card" onclick="selectAlgo('d','base64')">
+        <div class="algo-name">Base64</div>
+        <div class="algo-desc">Codificación binaria</div>
+      </div>
+      <div class="algo-card" onclick="selectAlgo('d','rot13')">
+        <div class="algo-name">ROT13</div>
+        <div class="algo-desc">César fijo de 13 posiciones</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Mensaje cifrado</label>
+      <textarea id="d-input" placeholder="Pega aquí el mensaje cifrado..."></textarea>
+    </div>
+
+    <div class="key-row" id="d-key-row">
+      <div>
+        <label style="display:block;font-size:12px;letter-spacing:1px;color:var(--dim);text-transform:uppercase;margin-bottom:8px" id="d-key-label">Desplazamiento (1–25)</label>
+        <input type="number" id="d-key" min="1" max="25" value="3">
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="descifrar()">🔓 Descifrar mensaje</button>
+
+    <hr class="divider">
+
+    <div class="field">
+      <label>Mensaje descifrado</label>
+      <div class="output-box" id="d-output">El resultado aparecerá aquí...</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="copyText('d-output', 'd-copied')">📋 Copiar <span class="copy-success" id="d-copied">¡Copiado!</span></button>
+    </div>
+  </div>
+
+  <!-- INFO -->
+  <div class="section" id="sec-info">
+    <div class="info-card">
+      <div class="info-card-title">🏛 César <span class="badge badge-weak">Débil</span></div>
+      <div class="info-card-body">Inventado por Julio César en el siglo I a.C. Desplaza cada letra del abecedario un número fijo de posiciones. Solo tiene 25 combinaciones posibles, por lo que se rompe en segundos con un ordenador moderno.</div>
+    </div>
+    <div class="info-card">
+      <div class="info-card-title">🗝 Vigenère <span class="badge badge-medium">Moderado</span></div>
+      <div class="info-card-body">Usa una palabra como clave, aplicando un desplazamiento distinto a cada letra. Fue considerado irrompible durante 300 años hasta que Kasiski lo descifró en 1863. Mucho más seguro que César.</div>
+    </div>
+    <div class="info-card">
+      <div class="info-card-title">💻 Base64 <span class="badge badge-encode">Codificación</span></div>
+      <div class="info-card-body">No es cifrado real — es codificación. Convierte texto en 64 caracteres seguros para transmitir datos por internet. Se usa en emails, imágenes embebidas en HTML y tokens JWT de autenticación.</div>
+    </div>
+    <div class="info-card">
+      <div class="info-card-title">🔄 ROT13 <span class="badge badge-weak">Muy débil</span></div>
+      <div class="info-card-body">Un César con desplazamiento fijo de 13. Es simétrico: cifrar y descifrar son la misma operación. Se usaba en foros de internet para ocultar spoilers. Sin seguridad real.</div>
+    </div>
+  </div>
+</main>
+
+<script>
+let algoC = 'cesar', algoD = 'cesar';
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['cifrar','descifrar','info'][i]===tab));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('sec-'+tab).classList.add('active');
+}
+
+function selectAlgo(mode, algo) {
+  if (mode==='c') algoC=algo; else algoD=algo;
+  document.getElementById('algo-grid-'+mode).querySelectorAll('.algo-card').forEach((c,i) => {
+    c.classList.toggle('selected', ['cesar','vigenere','base64','rot13'][i]===algo);
+  });
+  const keyRow = document.getElementById(mode+'-key-row');
+  keyRow.style.display = (algo==='cesar'||algo==='vigenere') ? 'flex' : 'none';
+  const lbl = document.getElementById(mode+'-key-label');
+  const inp = document.getElementById(mode+'-key');
+  if (algo==='vigenere') { lbl.textContent='Palabra clave'; inp.type='text'; inp.value=''; }
+  else { lbl.textContent='Desplazamiento (1–25)'; inp.type='number'; inp.value=3; }
+  if (mode==='c') updateStrength();
+}
+
+function updateStrength() {
+  const key = document.getElementById('c-key').value;
+  const fill = document.getElementById('c-strength-fill');
+  const lbl = document.getElementById('c-strength-label');
+  const val = document.getElementById('c-strength-val');
+  if (algoC==='cesar') {
+    const n=parseInt(key)||0, pct=Math.round((n/25)*100);
+    fill.style.width=pct+'%';
+    fill.style.background=pct<40?'#ff3d57':pct<70?'#ffd700':'#39ff6e';
+    lbl.textContent=pct<40?'Débil':pct<70?'Moderado':'Fuerte';
+    val.textContent=n+'/25';
+  } else if (algoC==='vigenere') {
+    const len=key.length, pct=Math.min(100,Math.round((len/12)*100));
+    fill.style.width=pct+'%';
+    fill.style.background=pct<40?'#ff3d57':pct<70?'#ffd700':'#39ff6e';
+    lbl.textContent=len<4?'Débil':len<8?'Moderado':'Fuerte';
+    val.textContent=len+' chars';
+  }
+}
+document.getElementById('c-key').addEventListener('input', updateStrength);
+
+function cesarCifrar(txt, n) {
+  return txt.split('').map(c => {
+    if (/[a-z]/.test(c)) return String.fromCharCode((c.charCodeAt(0)-97+n)%26+97);
+    if (/[A-Z]/.test(c)) return String.fromCharCode((c.charCodeAt(0)-65+n)%26+65);
+    return c;
+  }).join('');
+}
+
+function vigenCifrar(txt, key) {
+  key=key.toLowerCase().replace(/[^a-z]/g,''); if(!key) return txt;
+  let i=0;
+  return txt.split('').map(c => {
+    if (/[a-zA-Z]/.test(c)) {
+      const s=key.charCodeAt(i++%key.length)-97;
+      if (/[a-z]/.test(c)) return String.fromCharCode((c.charCodeAt(0)-97+s)%26+97);
+      return String.fromCharCode((c.charCodeAt(0)-65+s)%26+65);
+    }
+    return c;
+  }).join('');
+}
+
+function vigenDescifrar(txt, key) {
+  key=key.toLowerCase().replace(/[^a-z]/g,''); if(!key) return txt;
+  let i=0;
+  return txt.split('').map(c => {
+    if (/[a-zA-Z]/.test(c)) {
+      const s=key.charCodeAt(i++%key.length)-97;
+      if (/[a-z]/.test(c)) return String.fromCharCode((c.charCodeAt(0)-97-s+26)%26+97);
+      return String.fromCharCode((c.charCodeAt(0)-65-s+26)%26+65);
+    }
+    return c;
+  }).join('');
+}
+
+function cifrar() {
+  const txt=document.getElementById('c-input').value;
+  const key=document.getElementById('c-key').value;
+  let r='';
+  if (algoC==='cesar') r=cesarCifrar(txt,((parseInt(key)%26)+26)%26);
+  else if (algoC==='vigenere') r=vigenCifrar(txt,key);
+  else if (algoC==='base64') r=btoa(unescape(encodeURIComponent(txt)));
+  else if (algoC==='rot13') r=cesarCifrar(txt,13);
+  document.getElementById('c-output').textContent=r||'(sin resultado)';
+}
+
+function descifrar() {
+  const txt=document.getElementById('d-input').value;
+  const key=document.getElementById('d-key').value;
+  try {
+    let r='';
+    if (algoD==='cesar') r=cesarCifrar(txt,26-((parseInt(key)%26)+26)%26);
+    else if (algoD==='vigenere') r=vigenDescifrar(txt,key);
+    else if (algoD==='base64') r=decodeURIComponent(escape(atob(txt)));
+    else if (algoD==='rot13') r=cesarCifrar(txt,13);
+    document.getElementById('d-output').textContent=r||'(sin resultado)';
+  } catch(e) {
+    document.getElementById('d-output').textContent='Error: el texto no es válido para este algoritmo.';
+  }
+}
+
+function copyText(id, badgeId) {
+  const text=document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(()=>{
+    const badge=document.getElementById(badgeId);
+    badge.style.opacity='1';
+    setTimeout(()=>badge.style.opacity='0', 2000);
+  }).catch(()=>{});
+}
+
+function moveToDecrypt() {
+  const out=document.getElementById('c-output').textContent;
+  document.getElementById('d-input').value=out;
+  selectAlgo('d', algoC);
+  if (algoC==='cesar'||algoC==='vigenere') document.getElementById('d-key').value=document.getElementById('c-key').value;
+  switchTab('descifrar');
+}
+</script>
+</body>
+</html>
